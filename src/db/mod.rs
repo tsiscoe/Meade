@@ -44,11 +44,7 @@ pub fn enforce_owner_only_acl(path: &Path, is_dir: bool) -> Result<()> {
                 "*S-1-5-32-544:(OI)(CI)F",
             )
         } else {
-            (
-                format!("*{sid}:F"),
-                "*S-1-5-18:(F)",
-                "*S-1-5-32-544:(F)",
-            )
+            (format!("*{sid}:F"), "*S-1-5-18:(F)", "*S-1-5-32-544:(F)")
         };
         let output = std::process::Command::new(&icacls_exe)
             .arg(path)
@@ -103,7 +99,11 @@ fn resolve_windows_owner_sid() -> Result<String> {
         .next_back()
         .map(|s| s.trim().trim_matches('"').to_string())
         .unwrap_or_default();
-    if !sid.starts_with("S-1-") || sid.chars().any(|c| !c.is_ascii_digit() && c != 'S' && c != '-') {
+    if !sid.starts_with("S-1-")
+        || sid
+            .chars()
+            .any(|c| !c.is_ascii_digit() && c != 'S' && c != '-')
+    {
         return Err(MeadeError::Io(std::io::Error::other(
             "unable to parse valid Windows user SID from whoami.exe",
         )));

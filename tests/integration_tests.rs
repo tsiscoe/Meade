@@ -563,7 +563,8 @@ fn test_meade_horde_07_terminal_sanitizer_strips_csi_and_bidi_override() {
 }
 
 #[test]
-fn test_meade_horde_02_03_vault_wal_sidecars_acl_and_delete_checkpoint() -> meade::error::Result<()> {
+fn test_meade_horde_02_03_vault_wal_sidecars_acl_and_delete_checkpoint() -> meade::error::Result<()>
+{
     let temp_dir = tempfile::tempdir()?;
     let vault_path = temp_dir.path().join(".meade").join("vault.db");
 

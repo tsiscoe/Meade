@@ -16,9 +16,9 @@ pub fn write_secret_to_clipboard(secret: &str) -> Result<()> {
     {
         let mut clipboard = arboard::Clipboard::new()
             .map_err(|e| MeadeError::Clipboard(format!("Failed to access OS clipboard: {e}")))?;
-        clipboard
-            .set_text(secret.to_string())
-            .map_err(|e| MeadeError::Clipboard(format!("Failed to write secret to clipboard: {e}")))?;
+        clipboard.set_text(secret.to_string()).map_err(|e| {
+            MeadeError::Clipboard(format!("Failed to write secret to clipboard: {e}"))
+        })?;
         Ok(())
     }
 }

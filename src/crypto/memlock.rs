@@ -60,7 +60,8 @@ impl PinnedKey {
             raw.zeroize();
 
             // SAFETY: Locks the entire dedicated 4 KiB page in physical RAM if working-set quota allows.
-            let locked_in_ram = unsafe { VirtualLock(page_ptr as *const _, PINNED_PAGE_BYTES) != 0 };
+            let locked_in_ram =
+                unsafe { VirtualLock(page_ptr as *const _, PINNED_PAGE_BYTES) != 0 };
             Self {
                 page_ptr,
                 locked_in_ram,
