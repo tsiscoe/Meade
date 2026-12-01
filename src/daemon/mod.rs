@@ -8,8 +8,7 @@ use std::time::{Duration, Instant};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD as B64};
 use data_encoding::HEXLOWER;
-use rand::RngCore;
-use rand::rngs::OsRng;
+use rand::{TryRng, rngs::SysRng};
 use serde::{Deserialize, Serialize};
 use subtle::ConstantTimeEq;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -115,7 +114,9 @@ pub fn generate_and_persist_ipc_token_at(path: &Path) -> Result<Zeroizing<String
     use std::io::Write;
 
     let mut raw = Zeroizing::new([0u8; 32]);
-    OsRng.fill_bytes(raw.as_mut());
+    SysRng
+        .try_fill_bytes(raw.as_mut())
+        .map_err(|e| MeadeError::Crypto(format!("OS CSPRNG failure: {e}")))?;
     let hex_token = Zeroizing::new(HEXLOWER.encode(raw.as_slice()));
 
     if let Some(parent) = path.parent()
@@ -223,7 +224,9 @@ pub async fn spawn_ephemeral_test_daemon(
     tokio::task::JoinHandle<Result<()>>,
 )> {
     let mut raw = Zeroizing::new([0u8; 32]);
-    OsRng.fill_bytes(raw.as_mut());
+    SysRng
+        .try_fill_bytes(raw.as_mut())
+        .map_err(|e| MeadeError::Crypto(format!("OS CSPRNG failure: {e}")))?;
     let auth_token = Zeroizing::new(HEXLOWER.encode(raw.as_slice()));
     let thread_token = auth_token.clone();
 

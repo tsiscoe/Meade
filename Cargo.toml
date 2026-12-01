@@ -8,13 +8,13 @@ license = "MIT"
 
 [dependencies]
 # Cryptography & Memory Hygiene (Pure RustCrypto)
-argon2 = "0.5"
-chacha20poly1305 = "0.10"
-hkdf = "0.12"
-sha2 = "0.10"
-sha1 = "0.10"
-hmac = "0.12"
-rand = "0.8"
+argon2 = "0.6"
+chacha20poly1305 = "0.11"
+hkdf = "0.13"
+sha2 = "0.11"
+sha1 = "0.11"
+hmac = "0.13"
+rand = "0.10"
 subtle = "2.6"
 zeroize = { version = "1.8", features = ["derive"] }
 base64 = "0.23"
@@ -29,7 +29,7 @@ chrono = { version = "0.4", features = ["serde"] }
 
 # TUI, CLI & Async Runtime
 ratatui = { version = "0.30", features = ["macros"] }
-crossterm = { version = "0.28", features = ["event-stream"] }
+crossterm = { version = "0.29", features = ["event-stream"] }
 tokio = { version = "1.42", features = ["full"] }
 futures = "0.3"
 clap = { version = "4.5", features = ["derive", "env"] }
@@ -37,7 +37,7 @@ color-eyre = "0.6"
 thiserror = "2.0"
 fuzzy-matcher = "0.3"
 rpassword = "7.3"
-dirs = "5.0"
+dirs = "7.0"
 
 # OS Keyring, Clipboard & Global Hotkey
 keyring = { version = "3.6", features = ["windows-native", "apple-native", "linux-native"] }

@@ -1,9 +1,8 @@
 use chacha20poly1305::{
-    Key, XChaCha20Poly1305, XNonce,
+    XChaCha20Poly1305, XNonce,
     aead::{Aead, KeyInit, Payload},
 };
-use rand::RngCore;
-use rand::rngs::OsRng;
+use rand::{TryRng, rngs::SysRng};
 use zeroize::Zeroizing;
 
 use crate::crypto::{CRYPTO_SCHEMA_VERSION, KEY_LEN};
@@ -48,10 +47,12 @@ pub fn seal_envelope(
     tier: EnvelopeTier,
     plaintext: &[u8],
 ) -> Result<([u8; XNONCE_LEN], Vec<u8>)> {
-    let cipher = XChaCha20Poly1305::new(Key::from_slice(subkey));
+    let cipher = XChaCha20Poly1305::new(subkey.into());
     let mut nonce_bytes = [0u8; XNONCE_LEN];
-    OsRng.fill_bytes(&mut nonce_bytes);
-    let nonce = XNonce::from_slice(&nonce_bytes);
+    SysRng
+        .try_fill_bytes(&mut nonce_bytes)
+        .map_err(|e| MeadeError::Crypto(format!("OS CSPRNG failure: {e}")))?;
+    let nonce = XNonce::from(nonce_bytes);
 
     let aad = build_aad(entry_id, tier);
     let payload = Payload {
@@ -60,7 +61,7 @@ pub fn seal_envelope(
     };
 
     let ciphertext = cipher
-        .encrypt(nonce, payload)
+        .encrypt(&nonce, payload)
         .map_err(|_| MeadeError::Crypto("XChaCha20-Poly1305 encryption failed".to_string()))?;
 
     Ok((nonce_bytes, ciphertext))
@@ -82,8 +83,13 @@ pub fn open_envelope(
         )));
     }
 
-    let cipher = XChaCha20Poly1305::new(Key::from_slice(subkey));
-    let nonce = XNonce::from_slice(nonce_bytes);
+    let cipher = XChaCha20Poly1305::new(subkey.into());
+    let nonce = XNonce::try_from(nonce_bytes).map_err(|_| {
+        MeadeError::Crypto(format!(
+            "Invalid XNonce length: expected {XNONCE_LEN}, got {}",
+            nonce_bytes.len()
+        ))
+    })?;
     let aad = build_aad(entry_id, tier);
     let payload = Payload {
         msg: ciphertext,
@@ -91,7 +97,7 @@ pub fn open_envelope(
     };
 
     let plaintext = cipher
-        .decrypt(nonce, payload)
+        .decrypt(&nonce, payload)
         .map_err(|_| MeadeError::AuthenticationFailed)?;
 
     Ok(Zeroizing::new(plaintext))

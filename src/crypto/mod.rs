@@ -3,8 +3,7 @@ pub mod memlock;
 
 use argon2::{Algorithm, Argon2, Params, Version};
 use hkdf::Hkdf;
-use rand::RngCore;
-use rand::rngs::OsRng;
+use rand::Rng;
 use sha2::Sha256;
 use zeroize::{Zeroize, Zeroizing};
 
@@ -37,7 +36,7 @@ impl VaultKeys {
     /// Generates a fresh random 256-bit salt for initializing a new vault.
     pub fn generate_salt() -> [u8; SALT_LEN] {
         let mut salt = [0u8; SALT_LEN];
-        OsRng.fill_bytes(&mut salt);
+        rand::rng().fill_bytes(&mut salt);
         salt
     }
 
