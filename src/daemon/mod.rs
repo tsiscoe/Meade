@@ -135,11 +135,6 @@ pub fn generate_and_persist_ipc_token_at(path: &Path) -> Result<Zeroizing<String
 
     let mut opts = std::fs::OpenOptions::new();
     opts.write(true).create(true).truncate(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        opts.mode(0o600);
-    }
     let mut file = opts.open(path)?;
     enforce_owner_only_acl(path, false)?;
     file.write_all(hex_token.as_bytes())?;

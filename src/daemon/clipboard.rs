@@ -7,20 +7,7 @@ use crate::error::{MeadeError, Result};
 /// `CanUploadToCloudClipboard = 0`) atomically inside a single `OpenClipboard` transaction on Windows
 /// so Windows Clipboard History (`Win+V`) and Cloud Sync never observe a secret via `WM_CLIPBOARDUPDATE`.
 pub fn write_secret_to_clipboard(secret: &str) -> Result<()> {
-    #[cfg(windows)]
-    {
-        write_secret_to_win32_clipboard_atomic(secret)
-    }
-
-    #[cfg(not(windows))]
-    {
-        let mut clipboard = arboard::Clipboard::new()
-            .map_err(|e| MeadeError::Clipboard(format!("Failed to access OS clipboard: {e}")))?;
-        clipboard.set_text(secret.to_string()).map_err(|e| {
-            MeadeError::Clipboard(format!("Failed to write secret to clipboard: {e}"))
-        })?;
-        Ok(())
-    }
+    write_secret_to_win32_clipboard_atomic(secret)
 }
 
 /// Overwrites the OS clipboard with dummy entropy and clears it completely.
@@ -35,7 +22,6 @@ pub fn scrub_clipboard() -> Result<()> {
     Ok(())
 }
 
-#[cfg(windows)]
 fn write_secret_to_win32_clipboard_atomic(secret: &str) -> Result<()> {
     use std::time::Duration;
     use windows_sys::Win32::Foundation::GlobalFree;

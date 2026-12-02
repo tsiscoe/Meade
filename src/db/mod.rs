@@ -14,64 +14,44 @@ use crate::error::{MeadeError, Result};
 const CANARY_ENTRY_ID: &str = "__meade_vault_canary_v1__";
 const CANARY_PLAINTEXT: &[u8] = b"MEADE_VAULT_AUTHENTICATED_CANARY_V1";
 
-/// Enforces fail-closed owner-only filesystem permissions (`0700`/`0600` on Unix; absolute
-/// `System32\icacls.exe /inheritance:r` owner-SID DACL on Windows) (`MEADE-HORDE-02` / `03`).
+/// Enforces fail-closed owner-only Windows filesystem permissions (absolute `System32\icacls.exe /inheritance:r`
+/// owner-SID DACL) (`MEADE-HORDE-02` / `03`).
 pub fn enforce_owner_only_acl(path: &Path, is_dir: bool) -> Result<()> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = if is_dir { 0o700 } else { 0o600 };
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))?;
-        let applied = std::fs::metadata(path)?.permissions().mode() & 0o777;
-        if applied != mode {
-            return Err(MeadeError::Io(std::io::Error::other(format!(
-                "effective Unix mode {:o} != {:o} on {}",
-                applied,
-                mode,
-                path.display()
-            ))));
-        }
-        Ok(())
+    let sid = resolve_windows_owner_sid()?;
+    let icacls_exe = resolve_system32_binary("icacls.exe");
+    let (grant_owner, grant_system, grant_admins) = if is_dir {
+        (
+            format!("*{sid}:(OI)(CI)F"),
+            "*S-1-5-18:(OI)(CI)F",
+            "*S-1-5-32-544:(OI)(CI)F",
+        )
+    } else {
+        (format!("*{sid}:F"), "*S-1-5-18:(F)", "*S-1-5-32-544:(F)")
+    };
+    let output = std::process::Command::new(&icacls_exe)
+        .arg(path)
+        .args([
+            "/inheritance:r",
+            "/grant:r",
+            &grant_owner,
+            grant_system,
+            grant_admins,
+        ])
+        .output()?;
+    if !output.status.success() {
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(MeadeError::Io(std::io::Error::other(format!(
+            "icacls failed on {} ({}): {} {}",
+            path.display(),
+            output.status,
+            stdout.trim(),
+            stderr.trim()
+        ))));
     }
-    #[cfg(windows)]
-    {
-        let sid = resolve_windows_owner_sid()?;
-        let icacls_exe = resolve_system32_binary("icacls.exe");
-        let (grant_owner, grant_system, grant_admins) = if is_dir {
-            (
-                format!("*{sid}:(OI)(CI)F"),
-                "*S-1-5-18:(OI)(CI)F",
-                "*S-1-5-32-544:(OI)(CI)F",
-            )
-        } else {
-            (format!("*{sid}:F"), "*S-1-5-18:(F)", "*S-1-5-32-544:(F)")
-        };
-        let output = std::process::Command::new(&icacls_exe)
-            .arg(path)
-            .args([
-                "/inheritance:r",
-                "/grant:r",
-                &grant_owner,
-                grant_system,
-                grant_admins,
-            ])
-            .output()?;
-        if !output.status.success() {
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(MeadeError::Io(std::io::Error::other(format!(
-                "icacls failed on {} ({}): {} {}",
-                path.display(),
-                output.status,
-                stdout.trim(),
-                stderr.trim()
-            ))));
-        }
-        Ok(())
-    }
+    Ok(())
 }
 
-#[cfg(windows)]
 fn resolve_system32_binary(name: &str) -> std::path::PathBuf {
     let sys_root = std::env::var_os("SystemRoot")
         .filter(|v| !v.is_empty())

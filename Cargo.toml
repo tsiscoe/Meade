@@ -39,20 +39,21 @@ fuzzy-matcher = "0.3"
 rpassword = "7.3"
 dirs = "7.0"
 
-# OS Keyring, Clipboard & Global Hotkey
-keyring = { version = "3.6", features = ["windows-native", "apple-native", "linux-native"] }
+# Windows Credential Manager, Clipboard & Global Hotkey
+keyring = { version = "3.6", features = ["windows-native"] }
 arboard = "3.4"
 global-hotkey = "0.6"
 
-[target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = [
+[dependencies.windows-sys]
+version = "0.61"
+features = [
     "Win32_Foundation",
     "Win32_System_Memory",
     "Win32_System_DataExchange",
     "Win32_System_Ole",
     "Win32_UI_WindowsAndMessaging",
     "Win32_UI_Input_KeyboardAndMouse",
-] }
+]
 
 [dev-dependencies]
 tempfile = "3.14"
