@@ -42,7 +42,7 @@ dirs = "7.0"
 # Windows Credential Manager, Clipboard & Global Hotkey
 keyring = { version = "3.6", features = ["windows-native"] }
 arboard = "3.4"
-global-hotkey = "0.6"
+global-hotkey = "0.11"
 
 [dependencies.windows-sys]
 version = "0.61"
